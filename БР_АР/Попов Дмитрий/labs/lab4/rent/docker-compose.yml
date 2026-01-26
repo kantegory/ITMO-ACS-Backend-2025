@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:17.2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+  user-service:
+    build: user-service
+    env_file:
+      - .env
+    ports:
+      - "${USER_SERVICE_PORT:-3001}:${USER_SERVICE_PORT:-3001}"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/postgres
+    depends_on:
+      - db
+
+  property-service:
+    build: property-service
+    env_file:
+      - .env
+    ports:
+      - "${PROPERTY_SERVICE_PORT:-3002}:${PROPERTY_SERVICE_PORT:-3002}"
+    depends_on:
+      - db
+
+  booking-service:
+    build: booking-service
+    env_file:
+      - .env
+    ports:
+      - "${BOOKING_SERVICE_PORT:-3003}:${BOOKING_SERVICE_PORT:-3003}"
+    depends_on:
+      - db
+
+  message-service:
+    build: message-service
+    env_file:
+      - .env
+    ports:
+      - "${MESSAGE_SERVICE_PORT:-3004}:${MESSAGE_SERVICE_PORT:-3004}"
+    depends_on:
+      - db
+
+  gateway:
+    build: gateway
+    env_file:
+      - .env
+    ports:
+      - "${GATEWAY_PORT:-3000}:${GATEWAY_PORT:-3000}"
