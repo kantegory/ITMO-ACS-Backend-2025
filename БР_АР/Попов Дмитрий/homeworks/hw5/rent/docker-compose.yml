@@ -1,0 +1,130 @@
+services:
+  user-db:
+    image: postgres:17.2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME}
+      POSTGRES_USER: ${USER_DB_USER}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD}
+    ports:
+      - "${USER_DB_PORT:-5432}:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+
+  property-db:
+    image: postgres:17.2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${PROPERTY_DB_NAME}
+      POSTGRES_USER: ${PROPERTY_DB_USER}
+      POSTGRES_PASSWORD: ${PROPERTY_DB_PASSWORD}
+    ports:
+      - "${PROPERTY_DB_PORT:-5433}:5432"
+    volumes:
+      - property-db-data:/var/lib/postgresql/data
+
+  booking-db:
+    image: postgres:17.2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${BOOKING_DB_NAME}
+      POSTGRES_USER: ${BOOKING_DB_USER}
+      POSTGRES_PASSWORD: ${BOOKING_DB_PASSWORD}
+    ports:
+      - "${BOOKING_DB_PORT:-5434}:5432"
+    volumes:
+      - booking-db-data:/var/lib/postgresql/data
+
+  message-db:
+    image: postgres:17.2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${MESSAGE_DB_NAME}
+      POSTGRES_USER: ${MESSAGE_DB_USER}
+      POSTGRES_PASSWORD: ${MESSAGE_DB_PASSWORD}
+    ports:
+      - "${MESSAGE_DB_PORT:-5435}:5432"
+    volumes:
+      - message-db-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: [ "CMD", "rabbitmqctl", "status" ]
+      interval: 10s
+      timeout: 30s
+      retries: 10
+      start_period: 40s
+
+  user-service:
+    build: user-service
+    env_file:
+      - .env
+    ports:
+      - "${USER_SERVICE_PORT:-3001}:${USER_SERVICE_PORT:-3001}"
+    depends_on:
+      user-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  property-service:
+    build: property-service
+    env_file:
+      - .env
+    ports:
+      - "${PROPERTY_SERVICE_PORT:-3002}:${PROPERTY_SERVICE_PORT:-3002}"
+    depends_on:
+      property-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  booking-service:
+    build: booking-service
+    env_file:
+      - .env
+    ports:
+      - "${BOOKING_SERVICE_PORT:-3003}:${BOOKING_SERVICE_PORT:-3003}"
+    depends_on:
+      booking-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  message-service:
+    build: message-service
+    env_file:
+      - .env
+    ports:
+      - "${MESSAGE_SERVICE_PORT:-3004}:${MESSAGE_SERVICE_PORT:-3004}"
+    depends_on:
+      message-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+  gateway:
+    build: gateway
+    env_file:
+      - .env
+    ports:
+      - "${GATEWAY_PORT:-3000}:${GATEWAY_PORT:-3000}"
+    depends_on:
+      - user-service
+      - property-service
+      - booking-service
+      - message-service
+
+volumes:
+  user-db-data:
+  property-db-data:
+  booking-db-data:
+  message-db-data:
